@@ -1,29 +1,34 @@
-# Contratos compartidos
+# Acuerdos para desarrollar la base
 
-La interfaz Servicio... de cada módulo es el acuerdo público. No cambiar firmas sin avisar al equipo. Las implementaciones lanzan PendienteException hasta completarse.
+## Estilo común
+- Principal crea un Scanner y la fachada SistemaPollos una sola vez. La fachada crea las listas. Pasar esas mismas listas a Opciones... para conservar cambios al regresar al menú.
+- Menus solo imprime. Opciones... lee, valida y modifica las colecciones mediante métodos separados, como en SpotiFI y la veterinaria.
+- No crear servicios, clases Impl o repositorios genéricos para cada operación.
+- 0 regresa o sale; FR1NG abre Especias. El código académico no es autenticación real.
+- Leer números con try/catch específico. Utilidades ya lee enteros, decimales finitos, importes, texto y respuestas s/n.
+- Funciones pendientes imprimen Pendiente; al completarlas, reemplazar ese mensaje por la operación real.
 
-## Reglas propuestas para acordar al iniciar
-Estas decisiones de implementación complementan el enunciado; no son requisitos adicionales del profesor.
-- IDs de almacén y vehículo: String no vacíos, estables y únicos. Zona identifica la sucursal.
-- Claves de zona y nombre de artículo: trim y comparación sin distinguir mayúsculas con Locale.ROOT. Conservar texto original para mostrarlo.
-- Artículo: nombre único dentro de un almacén; puede existir en distintos almacenes. Búsqueda global por fragmento de nombre, sin distinguir mayúsculas. Resultado incluye almacén.
-- Cantidad entera >= 0; peso por unidad en kg >= 0. Capacidad de carga en kg (unidad propuesta que debe confirmar el equipo). Rechazar NaN e infinitos en todos los double.
-- Vehículo personal: 1–4 asientos. Plazas de pie, asientos de empleados y costos no negativos; velocidad y capacidad mayores que cero.
-- Sucursal: empleados >= 0, superficie > 0; ingresos pueden ser NEGATIVOS y cero. Al renombrar zona, verificar que no exista y actualizar su clave.
-- ESPECIAS: kg >= 0. Un registro por fecha; duplicados rechazados con mensaje. Ganancia no negativa (decisión propuesta); fechas ISO yyyy-MM-dd y orden descendente. El enunciado no relaciona ventas con kilos: no descontar automáticamente sin datos de cantidades vendidas.
-- Dinero: BigDecimal, creado a partir de String; establecer una regla común de dos decimales. No usar double para sumas monetarias.
-- Listados devuelven copias o vistas inmutables; lista vacía si no hay registros. Entidad inexistente y duplicados -> NegocioException.
-- Modelos iniciales inmutables: actualizar crea un objeto nuevo y lo sustituye. Validar antes de modificar cualquier colección. Completar las validaciones en constructores/servicios; hoy los constructores solo almacenan datos.
-- Servicios no leen Scanner ni imprimen. Submenús convierten entradas, repreguntan y muestran mensajes. Todos usan la misma Entrada, no crean ni cierran otros Scanner.
-- 0 regresa al menú principal; nunca llamar System.exit desde un submenú. Manejar NumberFormatException y DateTimeParseException al leer.
+## Modelos y colecciones
+- ArrayList<Almacen>, ArrayList<Vehiculo> y ArrayList<Sucursal> se crean en SistemaPollos.
+- Cada Almacen tiene ArrayList<Articulo>. Buscar recorriendo las listas con for; no se necesita un resultado de búsqueda adicional para imprimir el almacén y el artículo.
+- OpcionesEspecias mantiene double kilogramos y ArrayList<VentaDiaria> como atributos. No recrear el objeto al entrar al submenú.
+- Los modelos conservan sus campos privados y getters. Para editar, construir el objeto nuevo y sustituirlo con set(indice, nuevo). Si se reemplaza un almacén, conservar su inventario.
+- Vehiculo es abstracta; sus tres subclases sobrescriben getTipo(). Mostrar el tipo recorriendo ArrayList<Vehiculo>.
+- Dinero: BigDecimal a partir de texto, sumar con add; acordar dos decimales. Fechas: LocalDate, formato yyyy-MM-dd.
 
-## Archivos e integración
-Cada servicio debe conservar sus datos en una colección de instancia (no variables locales que se pierdan al regresar al menú).
-Propuesta: un archivo por módulo bajo data/: almacenes.dat, vehiculos.dat, sucursales.dat y especias.dat. Mantener ESPECIAS separado.
-El responsable común implementará PersistenciaArchivo y acordará el tipo serializable de estado de cada módulo antes de que los demás conecten guardar/cargar. Puede agregar clases EstadoAlmacenes y EstadoEspecias para agrupar inventarios y ventas.
-Los modelos ya implementan Serializable como punto de partida, pero NO existe lectura/escritura de archivos aún. Si usan serialización Java, cargar solamente archivos locales propios y filtrar tipos con ObjectInputFilter.
-Cargar al inicio; guardar tras una operación exitosa. Archivo ausente inicia vacío; archivo corrupto debe mostrar error y conservarse, sin sobrescribirlo silenciosamente. Informar fallos de guardado; no confirmar persistencia si falló.
-Probar siempre cerrar y volver a abrir el programa. La estrategia de memoria sirve para pruebas y no persiste entre ejecuciones.
+## Validaciones propuestas
+Estas reglas provienen de la base inicial y deben contrastarse con el enunciado del profesor. El registro de vehículos ya aplica IDs únicos, datos comunes y rangos de cada tipo. Las validaciones de los módulos pendientes aún deben implementarse.
+- ID de almacén y vehículo no vacío y único. Zona de sucursal única. Comparar textos con trim y equalsIgnoreCase.
+- Artículo único por nombre dentro del almacén; puede existir en almacenes distintos. Búsqueda global por fragmento, mostrando almacén y ubicación.
+- Cantidad y peso no negativos; double finitos. Capacidad de carga y velocidad mayores que cero.
+- Vehículo personal: 1 a 4 asientos; asientos de empleados, plazas de pie y costos no negativos.
+- Sucursal: empleados no negativos, superficie positiva; ingresos pueden ser negativos.
+- Especias: kilos no negativos; una venta por fecha; ganancias no negativas como decisión propuesta; listar por fecha descendente. No descontar kilos sin definir cantidades vendidas.
+- Validar antes de modificar; si no se encuentra un elemento, informar y regresar. No mostrar éxito si no se hizo la operación.
 
-## División de responsabilidad
-Cada módulo posee sus modelos, implementación y submenú. El integrador posee app, consola, comun, persistencia y pom.xml. Repositorio es opcional: no agregar una capa solo para cumplir un patrón; los dos patrones previstos son Command y Strategy.
+## Archivos: trabajo pendiente
+Acordar el formato antes de implementarlo. Puede iniciarse con FileReader/BufferedReader y FileWriter/BufferedWriter, manejando IOException como en la práctica 10. No existe aún una clase de archivos ni serialización.
+Cargar al inicio, guardar tras cambios; probar cierre y reapertura. Archivo ausente puede iniciar vacío; archivo corrupto debe conservarse e informarse. Un fallo al guardar no debe anunciar éxito.
+
+## Patrones acordados
+Facade: SistemaPollos conserva las colecciones y coordina los módulos. Factory Method: OpcionesVehiculos elige una fábrica concreta y usa FabricaVehiculo.registrar; cada fábrica sobrescribe crearVehiculo para su tipo. Ambos están conectados al menú. No reintroducir Command ni Strategy. Ver ARQUITECTURA.md.

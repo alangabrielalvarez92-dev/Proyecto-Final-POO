@@ -1,56 +1,62 @@
-# Diseño inicial (actualizar al completar)
+# Diseño: Facade y Factory Method
 
-Flujo: Main construye servicios y menús. MenuPrincipal selecciona ComandoMenu. Cada submenú usa su Servicio; este valida y opera sobre colecciones. Persistencia se conectará a los servicios mediante GestorDatos.
+Se eligieron dos patrones de la lista vista en clase: Facade y Factory (variante Factory Method). Se conserva el estilo de SpotiFI y la veterinaria: Principal, Menus, Opciones..., modelos y ArrayList; lectura con try/catch sencillo.
 
-## Menús: Command
+## Facade: SistemaPollos
+Problema: Principal tendría que crear y compartir todas las listas y conocer los parámetros de cada módulo.
+Solución: SistemaPollos conserva las colecciones y el objeto de especias, y ofrece abrirAlmacenes, abrirVehiculos, abrirSucursales y abrirEspecias. Principal solo crea la fachada y llama al método seleccionado. Las clases Opciones... siguen encargándose de sus submenús.
+
+No se crean interfaces ni servicios para cada módulo. La fachada es una sola clase que coordina subsistemas con una interfaz pequeña. Las listas sobreviven al salir y volver a entrar a un módulo.
+
 ```mermaid
 classDiagram
-    class ComandoMenu {
-        <<interface>>
-        +titulo() String
-        +ejecutar() void
-    }
-    MenuPrincipal o-- ComandoMenu
-    ComandoMenu <|.. MenuAlmacenes
-    ComandoMenu <|.. MenuVehiculos
-    ComandoMenu <|.. MenuSucursales
-    ComandoMenu <|.. MenuEspecias
-    MenuAlmacenes --> ServicioAlmacenes
-    MenuVehiculos --> ServicioVehiculos
-    MenuSucursales --> ServicioSucursales
-    MenuEspecias --> ServicioEspecias
+    Principal --> SistemaPollos
+    SistemaPollos --> OpcionesAlmacenes
+    SistemaPollos --> OpcionesVehiculos
+    SistemaPollos --> OpcionesSucursales
+    SistemaPollos --> OpcionesEspecias
 ```
-## Vehículos: herencia y polimorfismo
+
+## Factory Method: creación de vehículos
+Problema: existen tres tipos con datos y constructores distintos.
+Solución: OpcionesVehiculos selecciona una fábrica concreta según el tipo. FabricaVehiculo.registrar llama al método abstracto crearVehiculo; cada subclase lo implementa, lee los datos de su tipo y devuelve el Vehiculo correspondiente. La opción registra el resultado en la misma ArrayList<Vehiculo>.
+
+Participantes:
+- Producto abstracto: Vehiculo.
+- Productos concretos: VehiculoCarga, VehiculoEmpleados y VehiculoPersonal.
+- Creador: FabricaVehiculo. registrar usa el producto; crearVehiculo es el factory method.
+- Creadores concretos: FabricaVehiculoCarga, FabricaVehiculoEmpleados y FabricaVehiculoPersonal.
+- Cliente: OpcionesVehiculos.
+
 ```mermaid
 classDiagram
-    class Vehiculo {
-        <<abstract>>
-        -String id
-        -String modelo
-        -boolean disponible
-        +getTipo() String
-    }
+    FabricaVehiculo <|-- FabricaVehiculoCarga
+    FabricaVehiculo <|-- FabricaVehiculoEmpleados
+    FabricaVehiculo <|-- FabricaVehiculoPersonal
+    FabricaVehiculo : +registrar(Scanner) Vehiculo
+    FabricaVehiculo : #crearVehiculo(Scanner)* Vehiculo
+    OpcionesVehiculos --> FabricaVehiculo
+    FabricaVehiculoCarga ..> VehiculoCarga : crea
+    FabricaVehiculoEmpleados ..> VehiculoEmpleados : crea
+    FabricaVehiculoPersonal ..> VehiculoPersonal : crea
+    Vehiculo <|-- VehiculoCarga
     Vehiculo <|-- VehiculoEmpleados
     Vehiculo <|-- VehiculoPersonal
-    Vehiculo <|-- VehiculoCarga
-    ServicioVehiculos --> Vehiculo
 ```
-## Persistencia: Strategy (integración pendiente)
-```mermaid
-classDiagram
-    class EstrategiaPersistencia {
-        <<interface>>
-        +guardar(datos)
-        +cargar()
-    }
-    GestorDatos --> EstrategiaPersistencia
-    EstrategiaPersistencia <|.. PersistenciaMemoria
-    EstrategiaPersistencia <|.. PersistenciaArchivo
-```
-## Colecciones previstas, aún por implementar
-- Almacenes: Map de ID a Almacen, y Map de ID de almacén a Map de nombre normalizado a Articulo.
-- Vehículos: Map de ID a Vehiculo; recorrer y llamar getTipo demuestra despacho dinámico.
-- Sucursales: Map de zona normalizada a Sucursal, ordenamiento al consultar.
-- ESPECIAS: TreeMap de LocalDate a VentaDiaria y consulta descendingMap; kilos en estado independiente.
 
-Los diagramas representan la base y su intención; completar atributos, métodos, relaciones de inventario y estados de archivo para la entrega final. Exportarlos a un formato visible si el visor del profesor no admite Mermaid.
+Las fábricas leen de consola deliberadamente para mantener el ejemplo pequeño y parecido al código de clase. Si se agrega otra interfaz de usuario, convendría separar la captura de datos. No se introduce esa capa adicional en esta base.
+
+## Recorrido ejecutable
+1. Principal llama a sistema.abrirVehiculos(entrada): Facade.
+2. Entrar a Registrar vehículo y elegir Carga, Empleados o Personal.
+3. La opción selecciona la fábrica; registrar llama a crearVehiculo: Factory Method.
+4. Se validan los campos del tipo y el ID único; el vehículo se agrega a la lista.
+5. Mostrar vehículos recorre la colección y llama getTipo: polimorfismo.
+6. Salir del módulo y volver a entrar conserva los vehículos en memoria.
+
+## Alcance actual
+Implementados y conectados: los dos patrones, submenús, registro y listado general de vehículos, lectura y validaciones utilizadas por ese registro. Disponibilidad se captura con s/n; se rechazan campos vacíos, IDs repetidos y números inválidos o fuera del rango acordado.
+Pendientes: consulta detallada y edición de vehículos, operaciones de almacenes/sucursales/especias, carga y guardado, manual completo, reporte y video. La fachada conecta también esos módulos, pero sus funciones de negocio aún son TODO. No se afirma cumplimiento de todos los requisitos del proyecto final.
+
+## Por qué estos patrones
+Facade simplifica el acceso a los cuatro módulos. Factory Method aprovecha los tres tipos de vehículo ya existentes. No hace falta agregar alertas, copias de objetos ni nuevas funciones ajenas a la gestión para demostrar los patrones. Command y Strategy no se utilizan porque no aparecen en la lista indicada.
