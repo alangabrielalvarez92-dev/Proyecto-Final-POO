@@ -1,19 +1,573 @@
-\documentclass[12pt]{article}
+\documentclass[11pt]{report}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[spanish]{babel}
+\usepackage[spanish,es-nodecimaldot]{babel}
 \usepackage[margin=2.5cm]{geometry}
-\title{Los Pollos Hermanos\\Proyecto final de Programación Orientada a Objetos}
-\author{Completar integrantes y grupo}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{microtype}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue,
+    pdftitle={Los Pollos Hermanos: análisis detallado del sistema},
+    pdfauthor={Equipo de desarrollo}
+}
+
+\setlist[itemize]{leftmargin=*}
+\setlist[enumerate]{leftmargin=*}
+
+\title{
+    Los Pollos Hermanos\\
+    \large Proyecto final de Programación Orientada a Objetos\\
+    \normalsize Análisis detallado del diseño y funcionamiento
+}
+\author{Equipo 01\\Completar nombres de integrantes y grupo}
 \date{29 de noviembre de 2026}
+
 \begin{document}
 \maketitle
-\section{Objetivos}
-Completar objetivo general y objetivos específicos con base en la solución implementada.
-\section{Análisis}
-Explicar colecciones, paquetes, modificadores de acceso, herencia, polimorfismo, clases abstractas, interfaces, excepciones y archivos, citando clases y métodos reales. Los patrones elegidos son Facade (SistemaPollos) y Factory Method (FabricaVehiculo y sus tres subclases). Ambos participan en el registro de vehículos. Completar el análisis con el diseño de docs/ARQUITECTURA.md y distinguir las funciones pendientes de las implementadas.
-\section{Desarrollo}
-Describir cada módulo, relaciones, decisiones, validaciones y pruebas. Incorporar UML actualizado. Indicar limitaciones reales.
-\section{Conclusiones individuales}
-Cada integrante escribe su conclusión vinculada con los objetivos y su participación.
+\tableofcontents
+
+\chapter{Introducción}
+
+Este proyecto consiste en una aplicación de consola para apoyar la
+administración de la cadena de restaurantes Los Pollos Hermanos. Su objetivo
+es reunir en un solo programa la información de almacenes e inventarios,
+vehículos de transporte, sucursales y una línea comercial independiente
+denominada ESPECIAS.
+
+El programa está desarrollado en Java 17 y organiza sus responsabilidades en
+paquetes. El usuario interactúa con menús de texto; las opciones delegan en
+modelos que representan los datos y en clases especializadas que los guardan
+en archivos. La aplicación conserva los cambios entre ejecuciones.
+
+Este reporte explica el sistema y las decisiones que permiten que funcione:
+qué hace cada paquete y clase, qué información mantiene, cómo se lleva a cabo
+cada operación, qué validaciones se aplican y por qué se eligieron las
+estructuras y patrones utilizados. No incluye una copia del código fuente; se
+centra en describir su comportamiento y la interacción entre sus componentes.
+
+\section{Objetivo general}
+Desarrollar una aplicación administrativa funcional para Los Pollos Hermanos
+que aplique los conceptos de programación orientada a objetos estudiados en el
+curso y permita mantener organizados los datos esenciales de sus distintos
+negocios.
+
+\section{Objetivos específicos}
+\begin{itemize}
+    \item Administrar almacenes y sus artículos, con consulta de inventarios y
+    búsqueda de productos entre ubicaciones.
+    \item Registrar, consultar y actualizar vehículos de carga, transporte de
+    empleados y uso personal.
+    \item Administrar sucursales, consultar sus datos, ordenarlas por zona y
+    calcular sus ingresos netos.
+    \item Mantener un inventario de kilogramos de ESPECIAS y un historial
+    ordenado de ventas diarias.
+    \item Validar entradas y conservar los datos en archivos para que no se
+    pierdan al terminar el programa.
+    \item Aplicar encapsulamiento, colecciones, herencia, polimorfismo, clases
+    abstractas, interfaces, excepciones y patrones de diseño.
+\end{itemize}
+
+\chapter{Resumen del sistema}
+
+\section{Qué puede hacer el usuario}
+El menú principal ofrece tres entradas visibles: almacenes, vehículos y
+sucursales. La sección de ESPECIAS es una opción reservada: se abre escribiendo
+\texttt{FR1NG} directamente en el menú principal. Dentro de cada módulo hay
+opciones para registrar o consultar la información correspondiente.
+
+Los cuatro módulos guardan sus datos por separado en la carpeta
+\texttt{data}. Al iniciar, el programa intenta cargar todos los archivos. Si
+uno de ellos no existe, el módulo correspondiente empieza vacío. Si existe,
+pero no se puede leer o sus datos son inválidos, el sistema informa el error y
+bloquea solo ese módulo para no sobrescribir información que no pudo
+interpretar.
+
+El código \texttt{FR1NG} es únicamente la condición académica solicitada para
+mostrar la sección especial. No es autenticación real: el valor se encuentra
+en el programa y cualquier persona con acceso al código puede conocerlo.
+
+\section{Recorrido general de una operación}
+\begin{enumerate}
+    \item El programa inicia en \texttt{Principal}. Se crea un único lector de
+    la entrada de consola y un objeto que coordina el sistema.
+    \item El coordinador carga los almacenes, vehículos, sucursales y estado
+    de ESPECIAS desde sus respectivos archivos.
+    \item El menú principal muestra las opciones y lee una línea completa.
+    Según el valor escrito, se solicita a la fachada abrir el módulo elegido.
+    \item El módulo despliega su propio menú y solicita los datos necesarios
+    para la acción elegida.
+    \item Las utilidades convierten las entradas de texto a números, fechas o
+    respuestas de sí/no. Los modelos verifican las reglas de sus datos.
+    \item La operación se aplica a la colección en memoria. Si modifica datos,
+    el módulo solicita guardarlos mediante su clase de persistencia.
+    \item Solo después de que el archivo se actualiza se confirma el éxito. Si
+    el guardado falla, se revierte el cambio en memoria.
+\end{enumerate}
+
+La misma instancia de cada colección se conserva mientras el programa está
+abierto. Por eso, salir de un submenú y volver a entrar no borra la información.
+La persistencia en archivos extiende esa conservación a la siguiente ejecución.
+
+\chapter{Diseño y organización}
+
+\section{Responsabilidad de cada paquete}
+\begin{description}[leftmargin=3.1cm,style=nextline]
+    \item[\texttt{menús}] Presenta las opciones de la interfaz de consola. No
+    modifica datos ni decide las reglas de negocio.
+    \item[\texttt{sistema}] Contiene la fachada que conserva las colecciones,
+    carga los archivos y conecta cada módulo con sus dependencias.
+    \item[\texttt{opciones}] Coordina el diálogo con el usuario: muestra
+    solicitudes, obtiene entradas, comprueba reglas de operación y actualiza
+    colecciones.
+    \item[\texttt{modelos}] Representa almacenes, artículos, vehículos,
+    sucursales, ventas y el estado de ESPECIAS. Cada modelo protege y valida
+    sus propios datos.
+    \item[\texttt{fabricas}] Construye los diferentes tipos de vehículos
+    mediante el patrón Factory Method.
+    \item[\texttt{interfaces}] Define el contrato común de identificación para
+    almacenes, vehículos y sucursales.
+    \item[\texttt{persistencia}] Traduce entre objetos y archivos de
+    propiedades UTF-8. También comparte las reglas de lectura y escritura
+    segura.
+    \item[\texttt{utilidades}] Contiene operaciones reutilizables para leer
+    información de consola y buscar elementos por identificador.
+\end{description}
+
+\section{Razón de la separación}
+La separación evita que una sola clase realice todas las tareas. Por ejemplo,
+el menú sabe qué opción está disponible, pero no cómo se guarda un vehículo;
+el modelo de vehículo valida sus atributos, pero no pregunta datos por
+consola; y la clase de persistencia conoce el archivo, pero no imprime el
+submenú. Cada pieza se puede entender y revisar atendiendo a una
+responsabilidad concreta.
+
+Esta organización también reduce la posibilidad de que una operación de un
+módulo modifique accidentalmente los datos de otro. La fachada conserva la
+coordinación, mientras que las clases de opciones mantienen los flujos propios
+de cada área.
+
+\chapter{Conceptos de programación orientada a objetos}
+
+\section{Colecciones}
+El número de registros no está fijado de antemano, por lo que se utiliza
+\texttt{ArrayList}. La fachada mantiene una colección de almacenes, otra de
+vehículos y otra de sucursales. Cada almacén tiene a su vez una colección de
+artículos, y el módulo ESPECIAS conserva una lista de ventas.
+
+Las listas se recorren para mostrar resultados, encontrar claves, detectar
+duplicados y calcular totales. La búsqueda de artículos recorre primero todos
+los almacenes y después los artículos de cada uno. La suma de sucursales y la
+suma de ventas recorren sus respectivas colecciones y acumulan los importes.
+
+Al mostrar sucursales en orden alfabético se crea una copia de la colección y
+se ordena esa copia. La lista principal conserva su orden de registro. Para
+editar un modelo con atributos inmutables, se construye un objeto nuevo y se
+reemplaza el anterior en su posición. Esa decisión evita mantener una entidad
+con algunos campos nuevos y otros antiguos si la operación no termina.
+
+\section{Encapsulamiento}
+Los atributos de los modelos son privados. El código de los menús no puede
+asignar un valor arbitrario a un campo: obtiene información mediante getters y
+crea una instancia nueva cuando se necesita cambiarla. Los constructores
+también revisan las condiciones básicas antes de aceptar los valores.
+
+La mayoría de los campos de los modelos son finales. Una vez creada la
+instancia, no se cambian sus datos internos. La edición se realiza en el nivel
+de la colección: se valida la nueva información, se construye el reemplazo y,
+si el archivo se guarda correctamente, se deja en la lista. Si el guardado
+falla, se restablece el objeto anterior.
+
+\section{Interfaz \texttt{Identificable}}
+La interfaz \texttt{Identificable} define una capacidad común: devolver la
+clave con la que se identifica un elemento. Un almacén devuelve su ID, un
+vehículo devuelve su ID y una sucursal devuelve su zona.
+
+\texttt{Utilidades.buscarIndice} trabaja con cualquier lista de objetos que
+cumplan ese contrato. Recorre la lista, compara identificadores sin distinguir
+mayúsculas de minúsculas y entrega la posición del elemento encontrado o un
+valor que representa que no hubo coincidencia. Así se reutiliza el mecanismo
+de búsqueda sin escribir uno distinto para cada una de esas tres entidades.
+
+\section{Abstracción, herencia y polimorfismo}
+\texttt{Vehiculo} representa lo que todo vehículo de la empresa comparte:
+identificador, modelo y disponibilidad. Como no corresponde crear un
+vehículo genérico sin especificar su uso, la clase es abstracta. También
+declara dos operaciones que cada subtipo debe definir: la identificación de
+su tipo y la presentación de sus datos particulares.
+
+\texttt{VehiculoCarga}, \texttt{VehiculoEmpleados} y
+\texttt{VehiculoPersonal} heredan de esa base. Cada uno agrega los campos que
+solo tienen sentido para su función. Todos se pueden almacenar en una misma
+lista de vehículos porque son vehículos, pero cada uno conserva su propio
+comportamiento al mostrar sus datos específicos.
+
+El polimorfismo aparece cuando la opción de consulta solicita a un objeto
+\texttt{Vehiculo} sus detalles específicos. El método concreto que se
+ejecuta depende de si el objeto real es de carga, empleados o uso personal.
+La lógica común no necesita conocer una lista de campos distinta para cada
+vehículo al momento de imprimir sus datos.
+
+\section{Clases abstractas}
+Además de la clase abstracta \texttt{Vehiculo}, la clase
+\texttt{FabricaVehiculo} es abstracta. Define la operación de registro común y
+deja a cada fábrica concreta la responsabilidad de construir el subtipo
+correspondiente. La abstracción expresa qué comportamiento debe existir, sin
+pretender que haya una única forma de construir todos los productos.
+
+\section{Excepciones y validaciones}
+La lectura numérica reconoce entradas que no se pueden convertir y vuelve a
+solicitar el valor cuando corresponde. Los modelos lanzan
+\texttt{IllegalArgumentException} cuando reciben datos que no respetan una
+invariante. Las fechas se convierten a \texttt{LocalDate}; una fecha imposible
+se informa con la instrucción del formato esperado. Los errores de archivos
+se representan mediante \texttt{IOException}.
+
+Las excepciones no se usan para sustituir todas las comprobaciones normales.
+Antes de editar o eliminar se comprueba que el registro exista; antes de
+registrar se comprueba que su clave no esté duplicada. La excepción protege
+además al modelo y a la carga desde archivos, donde no se debe asumir que los
+datos recibidos son válidos.
+
+\chapter{Patrones de diseño}
+
+\section{Facade: acceso simplificado a los módulos}
+\texttt{SistemaPollos} actúa como fachada. Sin ella, el punto de entrada
+tendría que crear las colecciones, inicializar cada archivo y conocer cómo
+invocar cada clase de opciones. En cambio, el punto de entrada entrega la
+opción elegida a la fachada, y esta abre el módulo apropiado.
+
+La fachada no contiene la lógica detallada de cada operación. Su función es
+coordinar el acceso y conservar los elementos que deben vivir durante toda la
+ejecución: colecciones, gestores de archivos y el objeto de opciones de
+ESPECIAS. Este límite mantiene a \texttt{Principal} pequeño y deja las reglas
+de cada módulo donde corresponde.
+
+\section{Factory Method: creación de vehículos}
+\texttt{FabricaVehiculo} define el proceso común y el método abstracto que
+produce un vehículo concreto. Las fábricas de carga, empleados y uso personal
+leen los campos propios de su tipo, comprueban sus rangos y construyen el
+modelo adecuado. La opción de vehículos decide qué fábrica instanciar según
+la selección del usuario.
+
+Esto evita que el registro de vehículos contenga todos los pasos de lectura y
+validación de los tres tipos. Si más adelante se agrega otro subtipo, su
+construcción puede incorporarse como una fábrica concreta sin cambiar el
+contrato abstracto de creación.
+
+\section{Interacción de los patrones}
+En el flujo de registro se utilizan los dos patrones en momentos sucesivos:
+la fachada recibe la selección de vehículos y abre ese subsistema; dentro del
+subsistema, la opción selecciona la fábrica apropiada; la fábrica crea el
+objeto; finalmente, la opción valida la unicidad del ID y lo guarda. La
+fachada simplifica el acceso y Factory Method encapsula la creación.
+
+El sistema no utiliza hilos ni tareas asíncronas. La aplicación es
+secuencial y espera cada entrada de la consola. Por tanto, el punto extra por
+manejo de hilos no se considera implementado. La aceptación de la interacción
+entre patrones como punto extra depende de la interpretación del profesor y
+de la demostración del equipo.
+
+\chapter{Funcionamiento de los módulos}
+
+\section{Almacenes e inventarios}
+\subsection{Datos y relación entre entidades}
+Un \texttt{Almacen} conserva un identificador, una ubicación y una lista de
+\texttt{Articulo}. El artículo contiene nombre, descripción, cantidad y peso
+en kilogramos. La relación significa que cada almacén administra su propio
+inventario: un artículo repetido en otra ubicación no implica un duplicado
+dentro del almacén actual.
+
+El identificador del almacén no debe estar vacío ni repetirse. Dentro de cada
+almacén, el nombre del artículo debe ser único sin distinguir mayúsculas. La
+cantidad y el peso admiten cero, pero no números negativos; los valores de
+peso deben ser finitos.
+
+\subsection{Flujo de cada operación}
+\begin{description}[leftmargin=4.2cm,style=nextline]
+    \item[Registro de almacén] Se solicita ID y ubicación. Se recorta el
+    espacio externo, se busca el ID entre los almacenes existentes y se
+    rechaza si ya aparece. Luego se crea el almacén, se agrega y se guarda.
+    \item[Listado de almacenes] Se presenta para cada almacén su ID,
+    ubicación y cantidad de artículos. Este resumen permite seleccionar el
+    almacén correcto en las operaciones siguientes.
+    \item[Registro de artículo] Primero se elige el almacén por ID. Después
+    se solicitan nombre, descripción, cantidad y peso. Se evita repetir el
+    nombre dentro de la lista de ese almacén. Una coincidencia en otro
+    almacén sí se permite.
+    \item[Consulta de inventario] Se selecciona un almacén y se imprimen todos
+    sus artículos. Si la lista está vacía, se explica que no hay artículos en
+    lugar de mostrar un resultado vacío sin contexto.
+    \item[Actualización] Se localiza el artículo por nombre dentro del
+    almacén seleccionado. El usuario puede escoger un atributo o reemplazar
+    todos. Los datos no se cambian hasta construir una instancia válida; si
+    falla la persistencia, la instancia anterior vuelve a la lista.
+    \item[Búsqueda global] Se solicita un nombre o fragmento y se revisan
+    todos los artículos de todos los almacenes. Cada resultado indica el ID y
+    la ubicación del almacén para que el usuario sepa dónde está el producto.
+\end{description}
+
+\section{Vehículos}
+\subsection{Información común y especializada}
+Todo vehículo tiene ID, modelo y disponibilidad. El ID no se puede repetir
+entre unidades y tanto el ID como el modelo deben contener texto. La
+disponibilidad se captura con una respuesta de sí o no.
+
+Los vehículos de carga tienen capacidad positiva y finita en kilogramos, y
+un indicador de permiso para cruzar a México. Los vehículos de transporte de
+empleados almacenan asientos, plazas de pie y costo; asientos, plazas y costo
+no pueden ser negativos. Los vehículos personales admiten entre uno y cuatro
+asientos, costo no negativo y velocidad máxima positiva y finita.
+
+\subsection{Registro, consulta y actualización}
+Para registrar, se elige el tipo. La opción correspondiente crea la fábrica y
+llama al proceso común de registro. La fábrica pide primero los datos
+compartidos y después los particulares. El resultado es un objeto del subtipo
+elegido. La lista común de vehículos conserva ese objeto sin perder su tipo.
+
+El listado y la consulta imprimen campos comunes y los detalles propios del
+subtipo. La consulta encuentra la unidad mediante ID. En la actualización se
+puede cambiar ID, modelo o disponibilidad, además de los campos
+especializados. El cambio de ID se rechaza si pertenece a otro vehículo. No se
+permite transformar una unidad de carga en un vehículo personal: la edición
+construye otra instancia de la misma clase concreta para preservar su
+semántica.
+
+\section{Sucursales}
+\subsection{Modelo y reglas}
+La zona identifica a la sucursal y debe ser única. El modelo también guarda
+la cantidad de empleados, el tamaño del local y los ingresos del último mes.
+La cantidad de empleados debe ser no negativa; la superficie debe ser
+positiva y finita. Los ingresos aceptan valores negativos, pues el enunciado
+permite registrar pérdidas.
+
+Los ingresos se representan con \texttt{BigDecimal}. Esta clase conserva
+decimales de forma adecuada para sumas monetarias, a diferencia de una suma
+de valores binarios de punto flotante que puede acumular pequeñas diferencias.
+
+\subsection{Operaciones}
+El alta crea una sucursal después de validar la unicidad de la zona y los
+rangos numéricos. La consulta busca por zona y presenta todos sus datos. La
+actualización permite cambiar zona, empleados, superficie e ingresos, de
+manera individual o en conjunto; si cambia la zona, se vuelve a revisar que
+no exista otra igual.
+
+El listado alfabético trabaja sobre una copia de la colección y compara las
+zonas sin distinguir mayúsculas. La suma inicia en cero y añade los ingresos
+de cada sucursal con \texttt{BigDecimal}; por tanto, un resultado neto puede
+ser positivo, cero o negativo. La presentación utiliza dos decimales sin
+alterar la precisión con la que se hizo la suma.
+
+\section{ESPECIAS}
+\subsection{Estado y ventas}
+La clase de opciones mantiene los kilogramos y las ventas del módulo. Cada
+\texttt{VentaDiaria} almacena una fecha y una ganancia. La fecha es
+\texttt{LocalDate}, que permite comparar y ordenar días sin tratar las fechas
+como texto arbitrario. La ganancia es \texttt{BigDecimal} para preservar la
+precisión monetaria.
+
+\texttt{EstadoEspecias} representa una instantánea del inventario y de la
+lista de ventas. La lista que recibe se copia de forma inmutable; de ese modo
+la persistencia puede recibir un estado consistente y no cambiar
+accidentalmente los datos vivos del módulo.
+
+\subsection{Operaciones}
+La consulta presenta los kilogramos con dos posiciones decimales. La
+actualización acepta números decimales finitos no negativos y conserva el
+valor anterior si no se puede guardar.
+
+Para registrar una venta se pide una fecha en formato ISO
+\texttt{yyyy-MM-dd}. Se rechazan fechas imposibles y fechas que ya tengan un
+registro, pues la regla adoptada es una venta diaria por día. La ganancia no
+puede ser negativa. Una vez agregada, la lista se ordena de la fecha más
+reciente a la más antigua.
+
+El listado muestra fechas y ganancias. Para eliminar una venta se solicita la
+fecha, se verifica que exista y se pide confirmación; si la persona cancela,
+no cambia el historial. Si confirma, se guarda la eliminación y se restaura
+el registro en su posición si el archivo no acepta el cambio. La suma de
+ganancias utiliza \texttt{BigDecimal}. No se reduce el inventario de
+kilogramos por las ventas, porque no hay una cantidad vendida asociada a cada
+registro en el enunciado.
+
+\chapter{Persistencia y manejo de archivos}
+
+\section{Archivos de cada módulo}
+Los datos se guardan en archivos independientes dentro de \texttt{data}:
+\begin{itemize}
+    \item \texttt{almacenes.properties}: almacenes y artículos.
+    \item \texttt{vehiculos.properties}: tipo, datos comunes y atributos
+    particulares de cada vehículo.
+    \item \texttt{sucursales.properties}: zona, empleados, superficie e
+    ingresos.
+    \item \texttt{especias.properties}: kilogramos e historial de ventas.
+\end{itemize}
+El formato de propiedades permite guardar pares de clave y valor. Los datos
+que forman colecciones se indexan: primero se guarda cuántos elementos hay y
+después se guardan los campos de cada posición. El tipo del vehículo se
+almacena para que al cargar se reconstruya la clase correcta.
+
+Los archivos se leen y escriben en UTF-8. Los importes se convierten desde
+texto a \texttt{BigDecimal}; las fechas se escriben y leen con el formato ISO
+de \texttt{LocalDate}. Los valores de capacidad, superficie, peso y
+kilogramos se validan para impedir valores no finitos.
+
+\section{Responsabilidad de las clases de persistencia}
+\texttt{ArchivoAlmacenes}, \texttt{ArchivoVehiculos},
+\texttt{ArchivoSucursales} y \texttt{ArchivoEspecias} conocen el esquema
+propio de su módulo. Cada clase transforma propiedades en modelos al cargar y
+modelos en propiedades al guardar. También comprueba claves obligatorias,
+conteos, tipos, rangos y duplicados.
+
+\texttt{ArchivoPropiedades} proporciona la operación común de lectura UTF-8 y
+el mecanismo compartido de escritura. Además incluye conversiones comunes
+para texto, números, booleanos e importes, y verifica que las claves del
+archivo coincidan con el esquema esperado.
+
+\section{Escritura segura}
+Para guardar, primero se genera el conjunto completo de propiedades. Se crea
+la carpeta de destino si hace falta y se escribe un archivo temporal en el
+mismo directorio. Cuando termina la escritura se intenta reemplazar el archivo
+actual mediante un movimiento atómico. Si el sistema de archivos no permite
+esa operación, se usa un reemplazo normal. El archivo temporal se elimina al
+terminar.
+
+Este orden evita truncar el archivo válido antes de tener lista la nueva
+versión. Además, el módulo no anuncia que el cambio se guardó hasta que la
+escritura concluye. Si falla, se revierte el cambio en la colección en
+memoria.
+
+\section{Qué ocurre con archivos ausentes o dañados}
+Un archivo ausente representa un inicio sin registros; ESPECIAS inicia con
+cero kilogramos y sin ventas. Durante la carga se vuelven a validar los
+modelos y las relaciones entre registros. Por ejemplo, se rechazan IDs
+duplicados, zonas repetidas, más de una venta en la misma fecha o propiedades
+incompletas.
+
+Si un archivo está dañado, el sistema informa el motivo y marca su módulo
+como no disponible durante esa ejecución. No sustituye silenciosamente el
+archivo por una colección vacía. Los demás módulos pueden seguir
+utilizándose. El usuario debe corregir o restaurar el archivo antes de volver
+a abrir ese módulo.
+
+\chapter{Clases y métodos por responsabilidad}
+
+\section{Punto de entrada y presentación}
+\subsection{\texttt{Principal}}
+La clase contiene el método que inicia la aplicación. Crea el lector de
+consola una sola vez, crea la fachada y repite el menú principal hasta que se
+elige salir. La entrada se lee como línea completa y se recortan espacios
+externos antes de compararla. Las opciones numéricas abren los módulos
+públicos; la clave especial abre ESPECIAS. Una opción distinta produce un
+aviso y deja el ciclo activo.
+
+\subsection{\texttt{Menus}}
+Esta clase agrupa un método estático de impresión por cada menú. Mantener
+separada la presentación evita duplicar textos del menú dentro de cada
+operación y permite que las clases de opciones se concentren en leer y
+procesar la respuesta.
+
+\section{Coordinación e identificación}
+\subsection{\texttt{SistemaPollos}}
+La fachada conserva las colecciones, los objetos de persistencia y el módulo
+de ESPECIAS durante toda la ejecución. En el constructor carga cada archivo
+por separado. Si falla un módulo, cambia su indicador de disponibilidad y
+explica el motivo; no detiene la aplicación completa.
+
+Cada método de apertura comprueba primero si el módulo se cargó correctamente.
+Si está disponible, llama a la clase de opciones con la colección y el lector
+compartidos. Si no, avisa que el módulo está bloqueado. Esta comprobación
+evita que una colección vacía accidental se guarde sobre un archivo
+incomprensible.
+
+\subsection{\texttt{Identificable} y \texttt{Utilidades}}
+La interfaz declara el identificador común. La búsqueda genérica de
+\texttt{Utilidades} devuelve el índice del elemento cuya clave coincide,
+comparando sin distinguir mayúsculas. Las otras funciones de la clase leen
+enteros, texto no vacío, decimales finitos, importes y respuestas afirmativas
+o negativas. Cada una concentra las reglas de conversión para que los menús
+no implementen interpretaciones diferentes de una misma entrada.
+
+\section{Modelos}
+\begin{description}[leftmargin=4.2cm,style=nextline]
+    \item[\texttt{Almacen}] Valida ID y ubicación, expone el identificador y
+    mantiene la lista de artículos que pertenecen a la ubicación.
+    \item[\texttt{Articulo}] Valida texto, cantidad y peso. Conserva los cuatro
+    datos solicitados para describir una unidad de inventario.
+    \item[\texttt{Vehiculo}] Contiene los datos comunes y define los métodos
+    abstractos de tipo y presentación específica.
+    \item[\texttt{VehiculoCarga}] Valida capacidad positiva y presenta
+    capacidad y permiso fronterizo.
+    \item[\texttt{VehiculoEmpleados}] Valida asientos, plazas y costo; sus
+    detalles muestran los tres campos.
+    \item[\texttt{VehiculoPersonal}] Valida el rango de asientos, costo y
+    velocidad; presenta esos atributos mediante su implementación
+    polimórfica.
+    \item[\texttt{Sucursal}] Valida zona, empleados, superficie e importe.
+    Conserva ingresos negativos porque representan pérdidas permitidas.
+    \item[\texttt{VentaDiaria}] Valida fecha y ganancia y ofrece getters para
+    consultar ambos valores.
+    \item[\texttt{EstadoEspecias}] Valida kilogramos y guarda una copia
+    inmutable de las ventas.
+\end{description}
+
+\section{Fábricas}
+\texttt{FabricaVehiculo} define el flujo común para registrar: pide a la
+subclase que cree el vehículo, informa el tipo producido y devuelve la
+referencia base. Sus métodos protegidos reúnen la lectura de ID, modelo y
+disponibilidad. Cada fábrica concreta agrega los datos específicos y verifica
+sus rangos antes de construir el modelo. De esta manera, la opción principal
+no necesita saber cómo se leen todos los campos de cada subtipo.
+
+\chapter{Verificación y correspondencia con los requisitos}
+
+\section{Requisitos de programación orientada a objetos}
+\begin{description}[leftmargin=4.0cm,style=nextline]
+    \item[Colecciones] Se usan listas dinámicas para mantener registros de
+    cantidad variable.
+    \item[Paquetes] Las carpetas corresponden a responsabilidades lógicas:
+    modelos, opciones, sistema, menús, fábricas, persistencia, interfaces y
+    utilidades.
+    \item[Modificadores] Los datos de los modelos están encapsulados y se
+    consultan mediante getters.
+    \item[Herencia] Los tipos de vehículos reutilizan la clase abstracta
+    común.
+    \item[Polimorfismo] Los métodos sobrescritos muestran tipo y atributos de
+    cada vehículo concreto.
+    \item[Clases abstractas] La clase de vehículo y la fábrica establecen
+    contratos incompletos que las clases concretas implementan.
+    \item[Interfaces] El contrato \texttt{Identificable} se usa para la
+    búsqueda de varias entidades.
+    \item[Excepciones] Se notifican errores de entrada, invariantes y
+    almacenamiento.
+    \item[Archivos] Los cuatro módulos cargan y persisten datos en archivos
+    UTF-8.
+    \item[Patrones] Facade y Factory Method aparecen en los flujos de
+    ejecución.
+\end{description}
+
+\section{Verificación realizada}
+Durante el desarrollo se compiló el código con Java 17 y advertencias
+habilitadas. También se realizaron pruebas manuales por consola para registrar,
+consultar, actualizar, ordenar, sumar y eliminar datos; reiniciar el programa
+para comprobar que la carga recuperara la información; y simular archivos
+inválidos y fallos de escritura para comprobar el bloqueo y la reversión de
+cambios. Estas comprobaciones fueron de integración manual; no se incluye
+una suite automatizada de pruebas.
+
+\section{Límites y trabajo de entrega}
+El sistema no implementa hilos, porque es un programa de consola secuencial y
+el manejo de hilos es opcional en la evaluación. El uso de los dos patrones
+obligatorios está descrito, pero el punto extra por su interacción queda
+sujeto a la demostración y al criterio del profesor.
+
+Para cerrar la entrega académica todavía se deben agregar capturas reales al
+manual de usuario, completar objetivos y conclusiones individuales del
+reporte, grabar el video con todos los integrantes y construir y probar el
+archivo ZIP final. Los nombres del equipo y el grupo deben revisarse en la
+portada antes de entregar.
+
 \end{document}
