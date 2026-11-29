@@ -9,6 +9,12 @@ public class VehiculoEmpleados extends Vehiculo {
 
     public VehiculoEmpleados(String id, String modelo, boolean disponible, int asientos, int plazasDePie, BigDecimal costo) {
         super(id, modelo, disponible);
+        if (asientos < 0 || plazasDePie < 0) {
+            throw new IllegalArgumentException("Los asientos y plazas de pie no pueden ser negativos.");
+        }
+        if (costo == null || costo.signum() < 0) {
+            throw new IllegalArgumentException("El costo no puede ser negativo.");
+        }
         this.asientos = asientos;
         this.plazasDePie = plazasDePie;
         this.costo = costo;
@@ -29,5 +35,12 @@ public class VehiculoEmpleados extends Vehiculo {
     @Override
     public String getTipo() {
         return "Empleados";
+    }
+
+    @Override
+    public String getDetallesEspecificos() {
+        return "Asientos: " + asientos
+                + " | Plazas de pie: " + plazasDePie
+                + " | Costo: $" + costo.toPlainString();
     }
 }

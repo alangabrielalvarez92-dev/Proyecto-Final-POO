@@ -1,7 +1,9 @@
 package utilidades;
 
-import java.util.Scanner;
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.Scanner;
+import interfaces.Identificable;
 
 public class Utilidades {
     public static int leerEntero(Scanner entrada) {
@@ -63,5 +65,16 @@ public class Utilidades {
             }
             System.out.print("Responde s o n: ");
         }
+    }
+
+    public static <T extends Identificable> int buscarIndice(
+            List<T> elementos,
+            String identificador) {
+        for (int indice = 0; indice < elementos.size(); indice++) {
+            if (elementos.get(indice).getIdentificador().equalsIgnoreCase(identificador.trim())) {
+                return indice;
+            }
+        }
+        return -1;
     }
 }

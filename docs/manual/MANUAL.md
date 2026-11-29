@@ -1,4 +1,4 @@
-# Manual de usuario — módulo de almacenes
+# Manual de usuario — Los Pollos Hermanos
 
 ## Requisitos y arranque
 Java 17 o superior. Abrir el proyecto Maven en IntelliJ y ejecutar Principal desde src/Principal.java.
@@ -19,12 +19,22 @@ Los IDs de almacén no distinguen mayúsculas de minúsculas. El nombre de artí
 
 Si el archivo de datos está dañado o no se puede leer, el sistema informa el problema y bloquea el módulo para evitar sobrescribirlo. Corrige o restaura el archivo antes de volver a ejecutar el programa.
 
-## Capturas y documentación pendiente
-Agregar capturas reales de este módulo y completar las instrucciones de vehículos, sucursales, ESPECIAS y salida cuando esas funciones estén implementadas.
+## Vehículos
+Desde el menú principal selecciona **2. Vehículos**. Usa **1. Registrar vehículo** y elige Carga, Empleados o Personal; captura los campos solicitados. **2. Mostrar vehículos** muestra datos generales y específicos de cada tipo. Para consultar o actualizar, selecciona **3** o **4**, indica el ID y sigue las opciones. Los IDs no se repiten y la disponibilidad se responde con `s` o `n`.
 
-No usar capturas de la base como evidencia de funcionalidad terminada.
+## Sucursales
+Desde el menú principal selecciona **3. Sucursales**. Registra una sucursal indicando zona, empleados, superficie e ingresos del último mes. La zona es única; los ingresos pueden ser negativos. El menú permite consultar por zona, mostrar sucursales ordenadas alfabéticamente, sumar ingresos netos y actualizar uno o todos sus datos.
+
+## ESPECIAS
+En el menú principal ingresa `FR1NG`. El menú permite consultar y cambiar los kilogramos; registrar ventas con fecha `yyyy-MM-dd` y ganancia; listar las más recientes primero; eliminar una venta por fecha con confirmación; y sumar ganancias. Solo se permite una venta por fecha y no se descuentan kilogramos automáticamente.
+
+## Archivos y errores
+Los cambios de los cuatro módulos se guardan automáticamente en los archivos `.properties` de `data`. Si falta un archivo, el módulo correspondiente comienza vacío. Si un archivo es ilegible o inválido, el programa informa el problema y bloquea ese módulo para proteger los datos; restaura o corrige el archivo antes de volver a intentarlo.
+
+## Capturas pendientes
+Agregar capturas reales de los flujos anteriores antes de entregar el manual. No usar capturas de funciones que no se hayan ejecutado en la versión final.
 
 ## Demostración actual de patrones
-Ejecutar Principal; entrar a 2 (Vehículos), 1 (Registrar), elegir 1 Carga, 2 Empleados o 3 Personal y capturar los datos. Después usar 2 (Mostrar vehículos). Con 0 se regresa; volver a Vehículos permite comprobar que los registros siguen en memoria. No persisten al cerrar el programa.
+Ejecutar Principal; entrar a 2 (Vehículos), registrar los tres tipos y luego usar Mostrar vehículos. Reiniciar el programa y volver a consultar para comprobar que los registros se cargaron del archivo.
 
-Facade participa al abrir el módulo desde Principal; Factory Method al construir el tipo seleccionado. El módulo de almacenes persiste sus datos, pero los vehículos, sucursales y ESPECIAS todavía no se guardan al cerrar el programa.
+Facade participa al abrir los módulos desde Principal; Factory Method al construir el tipo de vehículo seleccionado. Cada módulo persiste sus datos al confirmar cambios.

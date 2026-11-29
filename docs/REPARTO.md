@@ -1,6 +1,6 @@
 # Reparto provisional por módulos
 
-Asignar nombres según el número de integrantes. La base organiza los métodos pendientes; registro y listado de vehículos ya funcionan como demostración de los patrones.
+Asignar nombres según el número de integrantes. Los módulos de almacenes, vehículos, sucursales y ESPECIAS están implementados; el trabajo restante se concentra en pruebas de integración y entregables.
 
 | Bloque | Archivos | Trabajo |
 |---|---|---|

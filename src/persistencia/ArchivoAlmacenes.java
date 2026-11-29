@@ -1,13 +1,8 @@
 package persistencia;
 
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -35,8 +30,8 @@ public class ArchivoAlmacenes {
         }
 
         Properties propiedades = new Properties();
-        try (BufferedReader lector = Files.newBufferedReader(ruta, StandardCharsets.UTF_8)) {
-            propiedades.load(lector);
+        try {
+            propiedades = ArchivoPropiedades.cargar(ruta);
         } catch (IOException | IllegalArgumentException e) {
             cargaValida = false;
             throw e;
@@ -56,24 +51,7 @@ public class ArchivoAlmacenes {
         }
 
         Properties propiedades = convertirPropiedades(almacenes);
-        Path directorio = ruta.getParent();
-        Files.createDirectories(directorio);
-        Path temporal = Files.createTempFile(directorio, "almacenes-", ".tmp");
-
-        try {
-            try (BufferedWriter escritor = Files.newBufferedWriter(temporal, StandardCharsets.UTF_8)) {
-                propiedades.store(escritor, "Inventario de almacenes");
-            }
-
-            // Reemplazar solo después de escribir el archivo completo.
-            try {
-                Files.move(temporal, ruta, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException e) {
-                Files.move(temporal, ruta, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } finally {
-            Files.deleteIfExists(temporal);
-        }
+        ArchivoPropiedades.guardarAtomico(ruta, propiedades, "Inventario de almacenes");
     }
 
     private static ArrayList<Almacen> convertirAlmacenes(Properties propiedades) {

@@ -1,8 +1,9 @@
 package modelos;
 
 import java.util.ArrayList;
+import interfaces.Identificable;
 
-public class Almacen {
+public class Almacen implements Identificable {
     private final String id;
     private final String ubicacion;
     private final ArrayList<Articulo> articulos = new ArrayList<>();
@@ -13,6 +14,11 @@ public class Almacen {
     }
 
     public String getId() {
+        return id;
+    }
+
+    @Override
+    public String getIdentificador() {
         return id;
     }
 

@@ -6,7 +6,7 @@ Se eligieron dos patrones de la lista vista en clase: Facade y Factory (variante
 Problema: Principal tendría que crear y compartir todas las listas y conocer los parámetros de cada módulo.
 Solución: SistemaPollos conserva las colecciones y el objeto de especias, y ofrece abrirAlmacenes, abrirVehiculos, abrirSucursales y abrirEspecias. Principal solo crea la fachada y llama al método seleccionado. Las clases Opciones... siguen encargándose de sus submenús.
 
-No se crean interfaces ni servicios para cada módulo. La fachada es una sola clase que coordina subsistemas con una interfaz pequeña. Las listas sobreviven al salir y volver a entrar a un módulo.
+No se crean servicios para cada operación. La fachada es una sola clase que coordina los subsistemas. La interfaz `Identificable` proporciona un identificador común para almacenes, vehículos y sucursales; las colecciones sobreviven al cambiar de módulo.
 
 ```mermaid
 classDiagram
@@ -16,6 +16,12 @@ classDiagram
     SistemaPollos --> OpcionesSucursales
     SistemaPollos --> OpcionesEspecias
     SistemaPollos --> ArchivoAlmacenes
+    SistemaPollos --> ArchivoVehiculos
+    SistemaPollos --> ArchivoSucursales
+    SistemaPollos --> ArchivoEspecias
+    Identificable <|.. Almacen
+    Identificable <|.. Vehiculo
+    Identificable <|.. Sucursal
 ```
 
 ## Factory Method: creación de vehículos
@@ -53,24 +59,34 @@ Las fábricas leen de consola deliberadamente para mantener el ejemplo pequeño 
 3. La opción selecciona la fábrica; registrar llama a crearVehiculo: Factory Method.
 4. Se validan los campos del tipo y el ID único; el vehículo se agrega a la lista.
 5. Mostrar vehículos recorre la colección y llama getTipo: polimorfismo.
-6. Salir del módulo y volver a entrar conserva los vehículos en memoria.
+6. Salir del módulo y reiniciar el programa conserva los vehículos en `data/vehiculos.properties`.
 
 ## Alcance actual
-Implementados y conectados: los dos patrones, submenús, registro y listado general de vehículos, lectura y validaciones utilizadas por ese registro. Disponibilidad se captura con s/n; se rechazan campos vacíos, IDs repetidos y números inválidos o fuera del rango acordado.
-El módulo de almacenes ya permite registrar y listar almacenes, agregar y consultar artículos, editar sus datos y buscarlos globalmente por nombre parcial. Los registros se cargan al iniciar y se guardan en `data/almacenes.properties`; si el archivo es inválido, se informa y se bloquea el módulo para no sobrescribirlo.
+Implementados y conectados: los dos patrones; registro, consulta, actualización y listado de los tres tipos de vehículos; administración de sucursales; administración de almacenes e inventarios; y las operaciones de ESPECIAS. `Identificable` y las validaciones de los modelos apoyan la consistencia de los datos.
 
-Pendientes: consulta detallada y edición de vehículos, operaciones de sucursales/especias, persistencia de los demás módulos, manual completo, reporte y video. No se afirma cumplimiento de todos los requisitos del proyecto final.
+Los cuatro módulos cargan sus datos al inicio y guardan cada cambio en archivos separados dentro de `data`. Los archivos inválidos se reportan y su módulo se bloquea para no sobrescribirlos; los errores de escritura cancelan el cambio en memoria.
+
+Pendientes de entrega: capturas reales en el manual, reporte LaTeX completo y PDF, video y ZIP final. El manejo de hilos es opcional; el código no declara que ese punto extra esté cubierto.
 
 ## Modelo de almacenes e inventario
-`OpcionesAlmacenes` coordina las operaciones solicitadas por consola. `Almacen` mantiene su lista de `Articulo`, y `ArchivoAlmacenes` se encarga de cargar y guardar esa información sin mezclar el formato de archivo con los menús.
+`OpcionesAlmacenes`, `OpcionesVehiculos`, `OpcionesSucursales` y `OpcionesEspecias` coordinan las operaciones solicitadas por consola. Las clases `Archivo...` aíslan la lectura y escritura del formato de los menús. `ArchivoPropiedades` comparte la escritura atómica de archivos UTF-8.
 
 ```mermaid
 classDiagram
     SistemaPollos --> OpcionesAlmacenes
+    SistemaPollos --> OpcionesVehiculos
+    SistemaPollos --> OpcionesSucursales
+    SistemaPollos --> OpcionesEspecias
     SistemaPollos --> ArchivoAlmacenes
+    SistemaPollos --> ArchivoVehiculos
+    SistemaPollos --> ArchivoSucursales
+    SistemaPollos --> ArchivoEspecias
     OpcionesAlmacenes --> Almacen
     Almacen "1" o-- "0..*" Articulo
     ArchivoAlmacenes ..> Almacen : carga y guarda
+    ArchivoVehiculos ..> Vehiculo : carga y guarda
+    ArchivoSucursales ..> Sucursal : carga y guarda
+    ArchivoEspecias ..> VentaDiaria : carga y guarda
 ```
 
 ## Por qué estos patrones

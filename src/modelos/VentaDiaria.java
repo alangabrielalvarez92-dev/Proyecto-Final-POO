@@ -8,6 +8,12 @@ public class VentaDiaria {
     private final BigDecimal ganancia;
 
     public VentaDiaria(LocalDate fecha, BigDecimal ganancia) {
+        if (fecha == null) {
+            throw new IllegalArgumentException("La fecha de venta es obligatoria.");
+        }
+        if (ganancia == null || ganancia.signum() < 0) {
+            throw new IllegalArgumentException("La ganancia debe ser un importe no negativo.");
+        }
         this.fecha = fecha;
         this.ganancia = ganancia;
     }
