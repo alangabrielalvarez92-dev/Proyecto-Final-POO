@@ -15,6 +15,7 @@ classDiagram
     SistemaPollos --> OpcionesVehiculos
     SistemaPollos --> OpcionesSucursales
     SistemaPollos --> OpcionesEspecias
+    SistemaPollos --> ArchivoAlmacenes
 ```
 
 ## Factory Method: creación de vehículos
@@ -56,7 +57,21 @@ Las fábricas leen de consola deliberadamente para mantener el ejemplo pequeño 
 
 ## Alcance actual
 Implementados y conectados: los dos patrones, submenús, registro y listado general de vehículos, lectura y validaciones utilizadas por ese registro. Disponibilidad se captura con s/n; se rechazan campos vacíos, IDs repetidos y números inválidos o fuera del rango acordado.
-Pendientes: consulta detallada y edición de vehículos, operaciones de almacenes/sucursales/especias, carga y guardado, manual completo, reporte y video. La fachada conecta también esos módulos, pero sus funciones de negocio aún son TODO. No se afirma cumplimiento de todos los requisitos del proyecto final.
+El módulo de almacenes ya permite registrar y listar almacenes, agregar y consultar artículos, editar sus datos y buscarlos globalmente por nombre parcial. Los registros se cargan al iniciar y se guardan en `data/almacenes.properties`; si el archivo es inválido, se informa y se bloquea el módulo para no sobrescribirlo.
+
+Pendientes: consulta detallada y edición de vehículos, operaciones de sucursales/especias, persistencia de los demás módulos, manual completo, reporte y video. No se afirma cumplimiento de todos los requisitos del proyecto final.
+
+## Modelo de almacenes e inventario
+`OpcionesAlmacenes` coordina las operaciones solicitadas por consola. `Almacen` mantiene su lista de `Articulo`, y `ArchivoAlmacenes` se encarga de cargar y guardar esa información sin mezclar el formato de archivo con los menús.
+
+```mermaid
+classDiagram
+    SistemaPollos --> OpcionesAlmacenes
+    SistemaPollos --> ArchivoAlmacenes
+    OpcionesAlmacenes --> Almacen
+    Almacen "1" o-- "0..*" Articulo
+    ArchivoAlmacenes ..> Almacen : carga y guarda
+```
 
 ## Por qué estos patrones
 Facade simplifica el acceso a los cuatro módulos. Factory Method aprovecha los tres tipos de vehículo ya existentes. No hace falta agregar alertas, copias de objetos ni nuevas funciones ajenas a la gestión para demostrar los patrones. Command y Strategy no se utilizan porque no aparecen en la lista indicada.

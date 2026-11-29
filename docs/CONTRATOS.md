@@ -26,9 +26,10 @@ Estas reglas provienen de la base inicial y deben contrastarse con el enunciado 
 - Especias: kilos no negativos; una venta por fecha; ganancias no negativas como decisión propuesta; listar por fecha descendente. No descontar kilos sin definir cantidades vendidas.
 - Validar antes de modificar; si no se encuentra un elemento, informar y regresar. No mostrar éxito si no se hizo la operación.
 
-## Archivos: trabajo pendiente
-Acordar el formato antes de implementarlo. Puede iniciarse con FileReader/BufferedReader y FileWriter/BufferedWriter, manejando IOException como en la práctica 10. No existe aún una clase de archivos ni serialización.
-Cargar al inicio, guardar tras cambios; probar cierre y reapertura. Archivo ausente puede iniciar vacío; archivo corrupto debe conservarse e informarse. Un fallo al guardar no debe anunciar éxito.
+## Archivos
+El módulo de almacenes usa `data/almacenes.properties` en UTF-8. `ArchivoAlmacenes` carga los registros al iniciar y escribe los cambios mediante un archivo temporal antes de reemplazar el archivo vigente.
+
+Un archivo ausente inicia con la colección vacía. Si el archivo no se puede leer o sus datos son inválidos, se informa el problema y se bloquea el módulo para conservar el original. Si falla el guardado, no se anuncia éxito y se revierte el cambio en memoria. Probar también el cierre y reapertura del programa.
 
 ## Patrones acordados
 Facade: SistemaPollos conserva las colecciones y coordina los módulos. Factory Method: OpcionesVehiculos elige una fábrica concreta y usa FabricaVehiculo.registrar; cada fábrica sobrescribe crearVehiculo para su tipo. Ambos están conectados al menú. No reintroducir Command ni Strategy. Ver ARQUITECTURA.md.

@@ -8,8 +8,8 @@ public class Almacen {
     private final ArrayList<Articulo> articulos = new ArrayList<>();
 
     public Almacen(String id, String ubicacion) {
-        this.id = id;
-        this.ubicacion = ubicacion;
+        this.id = validarTexto(id, "El ID del almacén");
+        this.ubicacion = validarTexto(ubicacion, "La ubicación");
     }
 
     public String getId() {
@@ -19,7 +19,15 @@ public class Almacen {
     public String getUbicacion() {
         return ubicacion;
     }
+
     public ArrayList<Articulo> getArticulos() {
         return articulos;
+    }
+
+    private static String validarTexto(String valor, String campo) {
+        if (valor == null || valor.trim().isEmpty()) {
+            throw new IllegalArgumentException(campo + " no puede estar vacío.");
+        }
+        return valor.trim();
     }
 }
